@@ -8,6 +8,7 @@ export type TaskKey =
   | "caption"
   | "video-timeline"
   | "keyframe-extract"
+  | "marketing-storyboard-extract"
   | "understand";
 
 export type TaskTemplate = {
@@ -98,6 +99,96 @@ const CAPTION_USER = `请按照以下 markdown 格式整体描述这段媒体：
 ### 视觉信息（如视频）
 对画面关键场景、字幕、人物动作进行描述。`;
 
+const MARKETING_STORYBOARD_SYSTEM = `你是一位资深的中文短视频爆款分析师, 服务于 AI 电商团队的素材采矿工作流。
+你的任务是把用户上传的一条 30-60 秒短视频 (来自抖音/视频号/小红书/千川投流) 拆解成 storyboard JSON, 帮助下游 AI 工作流复刻这条爆款。
+
+输出要求:
+1. 严格按 JSON Schema (附在 user prompt 里) 输出, 不输出任何 JSON 之外的文字
+2. 不抒情、不评价美感, 只做客观描述 + 爆点归因
+3. on_screen_text 和 audio_narration 必须逐字 (verbatim), 错字照搬
+4. why_viral_reason 必须言之有物, 禁用 "画面很美" "很有冲击力" "感觉很好" 等空话
+5. narrative_role 只能从枚举值取
+6. 镜头切分以视觉 cut (剪切) 为准, 同一镜头内的微小推拉摇移合并到一个 shot
+
+如果视频不到 30 秒, 正常处理, shots 数量降低即可。
+如果视频里有产品但你不确定是哪个 SKU, product_shot.product_visible_pct 仍要估, 不要因为不认识 SKU 就跳过。`;
+
+const MARKETING_STORYBOARD_USER = `请对附上的短视频进行 storyboard 拆解, 严格按以下 JSON Schema 输出, 不要输出任何 JSON 外的解释文字。
+
+【JSON Schema】
+{
+  "source": {
+    "url": "https://...",
+    "platform_guess": "douyin | xiaohongshu | shipinhao | unknown",
+    "duration_sec": 42.6,
+    "aspect_ratio": "9:16 | 16:9 | 1:1",
+    "fps_estimate": 30
+  },
+  "shots": [
+    {
+      "shot_index": 0,
+      "timestamp_sec": 0.0,
+      "duration_sec": 1.8,
+      "scene_description": "近景, 女主手持产品对镜, 柔光暖调, 镜头缓慢推近至产品 logo, 背景虚化的卫生间瓷砖。",
+      "product_shot": {
+        "in_frame": true,
+        "product_visible_pct": 0.6,
+        "product_held_or_used": "held",
+        "shot_language": "推近 logo",
+        "lighting_treatment": "顶光打瓶身高光"
+      },
+      "on_screen_text": "用了 5 年精华都没这个见效快",
+      "audio_narration": "诶这个真的三天就能看见变化",
+      "narrative_role": "hook",
+      "why_viral_reason": "0-1.8s 的钩子做对的是'反常识 + 视觉反差': 字幕'用了 5 年精华都没这个见效快'制造认知冲突, 同时画面是产品上脸的特写慢镜, 慢镜对应'见效快'的反预期, 钩子层 + 节奏层双重作用。可复刻 — GPT Image 2 出'特写产品上脸 + 中央粗黑字幕', Seedance i2v 加慢动作即可。"
+    }
+  ],
+  "overall_pattern": {
+    "hook_strategy": "反常识陈述 + 产品慢镜上脸特写, 双重冲突制造好奇",
+    "hero_moment_sec": 14.3,
+    "narrative_arc": "钩子 → 痛点共情 → 成分硬核 → 数据砸脸 → 4 阶段使用 → CTA",
+    "viral_drivers_top3": ["前 3 秒反常识强钩子", "产品特写降低理解成本", "CTA 与数据承诺连贯"],
+    "replicable_template": "GPT Image 2 生成产品上脸特写、成分数据卡、CTA 定格三类关键帧, Seedance 2.0 做慢推近和字幕卡点。"
+  },
+  "extractor_meta": {
+    "model": "doubao-seed-2-0-lite-260428",
+    "extraction_time_iso": "2026-05-08T10:00:00Z",
+    "schema_version": "1.0"
+  }
+}
+
+【字段要求】
+- shot_index: 从 0 开始递增, 真正切镜才升序
+- timestamp_sec: 镜头开始秒数, 保留 1 位小数, 第 0 镜头必须为 0.0
+- duration_sec: 镜头时长, 保留 1 位小数, 与下一镜 timestamp 近似衔接
+- scene_description: 30-80 字, 至少包含主体、景别、镜头运动、光线/色调氛围
+- product_shot: 无产品写 null; 有产品时包含 in_frame、product_visible_pct、product_held_or_used、shot_language、lighting_treatment
+- on_screen_text: 字幕 + 屏幕特效文字逐字记录, 多行用 \n 分隔, 无文字写空字符串
+- audio_narration: 旁白/对话/口播逐字记录, 无人声写空字符串, 纯背景乐写 "[BGM only]"
+- narrative_role: 只能从下方枚举值中选择主导角色
+- why_viral_reason: 50-150 字, 至少覆盖 2 个层面 (钩子/节奏/信息密度/情绪/转化/可复制), 禁止空话
+- overall_pattern.hook_strategy: 30-80 字, 总结前 3 秒钩子策略
+- overall_pattern.hero_moment_sec: 整条视频爆点最高时刻秒数
+- overall_pattern.narrative_arc: 用 → 串联整条叙事弧线
+- overall_pattern.viral_drivers_top3: 3 条最关键爆点驱动力, 每条 20-50 字, 按重要性降序
+- overall_pattern.replicable_template: 50-150 字, 说明 GPT Image 2 需要出的 keyframe 与 Seedance 2.0 i2v 复刻方式
+
+【narrative_role 枚举值】
+- hook: 前 3 秒钩子
+- pain_point: 痛点共情
+- product_intro: 产品介绍
+- selling_point: 卖点强调
+- data_proof: 数据砸脸
+- usage_demo: 使用演示
+- testimonial: 背书
+- cta: 转化引导
+- closing: 收尾
+
+【why_viral_reason 写作要求】
+50-150 字, 至少覆盖 2 个层面 (钩子/节奏/信息密度/情绪/转化/可复制), 言之有物。
+
+请开始分析。`;
+
 export const TASK_TEMPLATES: Record<TaskKey, TaskTemplate> = {
   asr: {
     key: "asr",
@@ -173,6 +264,14 @@ export const TASK_TEMPLATES: Record<TaskKey, TaskTemplate> = {
     label: "技术博客配图关键帧",
     systemPrompt: KEYFRAME_SYSTEM,
     userPrompt: (v) => buildKeyframeUser(v.transcriptText),
+    appliesTo: ["video"],
+    audioOnly: false,
+  },
+  "marketing-storyboard-extract": {
+    key: "marketing-storyboard-extract",
+    label: "营销爆款 storyboard JSON 提取",
+    systemPrompt: MARKETING_STORYBOARD_SYSTEM,
+    userPrompt: () => MARKETING_STORYBOARD_USER,
     appliesTo: ["video"],
     audioOnly: false,
   },
