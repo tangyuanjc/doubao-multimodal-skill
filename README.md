@@ -53,7 +53,7 @@ cp .env.example .env
 
 ```bash
 ARK_API_KEY=...           # 火山方舟 API Key
-ARK_MODEL=...             # endpoint id 或 model 名，例如 ep-2026xxxx 或 doubao-seed-1-6-flash-250928
+ARK_MODEL=...             # endpoint id 或 model 名，例如 doubao-seed-2-0-lite-260428 或 doubao-seed-1-6-flash-250928
 ```
 
 只要会用到本地音视频文件作为输入，就还需要 TOS 凭证：

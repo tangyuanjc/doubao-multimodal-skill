@@ -15,7 +15,7 @@ Bun + TypeScript CLI wrapping the Doubao-Seed multimodal chat completion endpoin
 
 ```bash
 ARK_API_KEY=...                 # 火山方舟 API Key (必填)
-ARK_MODEL=...                   # 多模态 endpoint id 或 model 名，例如 ep-2026xxxx 或 doubao-seed-1-6-flash-250928
+ARK_MODEL=...                   # 多模态 endpoint id 或 model 名，例如 doubao-seed-2-0-lite-260428 或 doubao-seed-1-6-flash-250928
 ARK_BASE_URL=...                # 可选，默认 https://ark.cn-beijing.volces.com/api/v3
 ARK_REASONING_EFFORT=minimal    # 可选
 
