@@ -1,6 +1,6 @@
 ---
 name: doubao-multimodal
-description: Async audio/video understanding with Doubao-Seed (火山方舟 Ark). Handles ASR (plain / per-character timestamps / multispeaker), AST translation, speaker diarization, subtitle alignment, audio-visual captioning, video timeline JSON, technical-blog keyframe selection (with optional transcript hint), and free-form prompts over an audio or video file. Auto-uploads local files to Volcano TOS and auto-downloads remote URLs. Auto-splits videos > 20 min (≤ 50 MB/segment) and audio > 120 min (≤ 50 MB/segment) and merges results. Use when the user wants to transcribe, translate, diarize, caption, pick blog illustration frames, or ask questions about an audio/video file or URL.
+description: Async audio/video understanding with Doubao-Seed (火山方舟 Ark). Handles ASR (plain / per-character timestamps / multispeaker), AST translation, speaker diarization, subtitle alignment, audio-visual captioning, video timeline JSON, technical-blog keyframe selection, marketing short-video storyboard extraction, and free-form prompts over an audio or video file. Auto-uploads local files to Volcano TOS and auto-downloads remote URLs. Auto-splits videos > 20 min (≤ 50 MB/segment) and audio > 120 min (≤ 50 MB/segment) and merges results. Use when the user wants to transcribe, translate, diarize, caption, mine a viral short video storyboard, pick blog illustration frames, or ask questions about an audio/video file or URL.
 ---
 
 # Doubao Multimodal Understanding
@@ -43,6 +43,7 @@ TOS_KEY_PREFIX=doubao-multimodal         # 可选
 | `caption` | 音频/视频整体分析（markdown 报告） | ❌ 视频时保留画面 |
 | `video-timeline` | 视频时间轴 JSON：`start_end_time/event/people/emotion`（仅视频） | ❌ 视频时保留画面 |
 | `keyframe-extract` | 技术博客配图关键帧 JSON：`timestamp/timestamp_sec/description/suggested_caption/reason`（仅视频，可选 `--transcript*`） | ❌ 视频时保留画面 |
+| `marketing-storyboard-extract` | 营销爆款 storyboard JSON：单镜 8 字段 + `overall_pattern`（仅视频） | ❌ 视频时保留画面 |
 | `understand` | 自定义 prompt 的通用理解，需 `--prompt*` | ❌ 视频时保留画面 |
 
 视频自动转音频 = 当任务只看声音时，CLI 会先用 ffmpeg 抽 16kHz mono WAV，再走音频流程；其余任务保留 `video_url` 直接送给 Ark。
@@ -113,6 +114,12 @@ bun run {baseDir}/scripts/main.ts \
   --transcript-file ./talk.transcript.txt \
   --out-dir ./out/keyframes-tx
 
+# 营销爆款短视频 storyboard JSON
+bun run {baseDir}/scripts/main.ts \
+  --task marketing-storyboard-extract \
+  --url "https://example.com/douyin_video.mp4" --type video \
+  --out-dir ./out/marketing-storyboard
+
 # AST 翻译成英文
 bun run {baseDir}/scripts/main.ts \
   --task ast --url "https://x.com/zh.wav" --type audio \
@@ -173,6 +180,7 @@ out-dir/
 | [`references/caption.md`](references/caption.md) | `caption` | 音/视频整体分析：`### 概述/内容分析/说话人/声音事件/视觉信息` markdown 报告 |
 | [`references/video-timeline.md`](references/video-timeline.md) | `video-timeline` | 视频时间轴 JSON：`{timeline_events: [{start_end_time, event, people, emotion}]}` |
 | [`references/keyframe-extract.md`](references/keyframe-extract.md) | `keyframe-extract` | 博客配图关键帧 JSON：`{keyframes: [{timestamp, timestamp_sec, description, suggested_caption, reason}]}`，可选 transcript |
+| [`references/marketing-storyboard-extract.md`](references/marketing-storyboard-extract.md) | `marketing-storyboard-extract` | 营销爆款 storyboard JSON：`source/shots/overall_pattern/extractor_meta`，单镜 8 字段 + 爆点归因 |
 | [`references/understand.md`](references/understand.md) | `understand` | 通用理解：user prompt 完全自定义，画面 + 音频共同参与 |
 
 **何时读 reference**：

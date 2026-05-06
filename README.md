@@ -1,6 +1,6 @@
 # doubao-multimodal-skill
 
-一个基于火山方舟 [Doubao-Seed](https://www.volcengine.com/docs/82379) 多模态接口的 Claude Code Skill，封装了音视频理解的常见任务：ASR、说话人日志、字幕打轴、AST 翻译、视频时间轴、技术博客关键帧选取等。
+一个基于火山方舟 [Doubao-Seed](https://www.volcengine.com/docs/82379) 多模态接口的 Claude Code Skill，封装了音视频理解的常见任务：ASR、说话人日志、字幕打轴、AST 翻译、视频时间轴、技术博客关键帧选取、营销短视频 storyboard 提取等。
 
 底层是一个独立可用的 Bun + TypeScript CLI（`skill/scripts/main.ts`），既可以作为 Claude Code Skill 让 Agent 直接调用，也能脱离 Claude 单独命令行运行。
 
@@ -17,6 +17,7 @@
 | `caption` | 音频/视频整体分析（markdown 报告） | ❌ 视频时保留画面 |
 | `video-timeline` | 视频时间轴 JSON：`start_end_time/event/people/emotion`（仅视频） | ❌ 视频时保留画面 |
 | `keyframe-extract` | 技术博客配图关键帧 JSON（仅视频，可选 transcript） | ❌ 视频时保留画面 |
+| `marketing-storyboard-extract` | 营销爆款 storyboard JSON：单镜 8 字段 + `overall_pattern`（仅视频） | ❌ 视频时保留画面 |
 | `understand` | 自定义 prompt 的通用理解 | ❌ 视频时保留画面 |
 
 特性：
@@ -99,6 +100,12 @@ bun run skill/scripts/main.ts \
   --transcript-file ./talk.transcript.txt \
   --out-dir ./out/keyframes
 
+# 营销爆款短视频 storyboard JSON
+bun run skill/scripts/main.ts \
+  --task marketing-storyboard-extract \
+  --url "https://example.com/douyin_video.mp4" --type video \
+  --out-dir ./out/marketing-storyboard
+
 # 任意自定义 prompt 的理解
 bun run skill/scripts/main.ts \
   --task understand \
@@ -157,6 +164,7 @@ cp -r skill ~/.claude/skills/doubao-multimodal
 | [`skill/references/caption.md`](skill/references/caption.md) | 音/视频整体分析 |
 | [`skill/references/video-timeline.md`](skill/references/video-timeline.md) | 视频时间轴 JSON |
 | [`skill/references/keyframe-extract.md`](skill/references/keyframe-extract.md) | 博客配图关键帧 JSON |
+| [`skill/references/marketing-storyboard-extract.md`](skill/references/marketing-storyboard-extract.md) | 营销爆款 storyboard JSON |
 | [`skill/references/understand.md`](skill/references/understand.md) | 通用理解 |
 
 完整工作流和切片规则见 [`skill/SKILL.md`](skill/SKILL.md)。
