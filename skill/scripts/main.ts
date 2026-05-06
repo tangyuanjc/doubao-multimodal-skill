@@ -17,6 +17,7 @@ import {
   listTaskKeys,
   type TaskKey,
 } from "./lib/prompts";
+import { parseMarketingStoryboardText, renderMarketingStoryboardMarkdown } from "./lib/marketing-storyboard";
 import { downloadRemote, resolveKind, type MediaKind } from "./lib/source";
 import { resolveTosConfig, uploadToTos } from "./lib/tos";
 import { ensureDir, fileSizeBytes, formatSeconds, resolvePathFromCwd, sha256Hex, writeJson } from "./lib/utils";
@@ -330,8 +331,14 @@ async function processTask(opts: CliOptions): Promise<void> {
 
   const jsonPath = join(outDir, `${task}.json`);
   const textPath = join(outDir, `${task}.txt`);
-  await writeJson(jsonPath, resultPayload);
-  await Bun.write(textPath, `${merged}\n`);
+  if (task === "marketing-storyboard-extract") {
+    const storyboard = parseMarketingStoryboardText(merged);
+    await writeJson(jsonPath, storyboard);
+    await Bun.write(textPath, `${renderMarketingStoryboardMarkdown(storyboard)}\n`);
+  } else {
+    await writeJson(jsonPath, resultPayload);
+    await Bun.write(textPath, `${merged}\n`);
+  }
   console.log(`📄 已写入 ${jsonPath}`);
   console.log(`📄 已写入 ${textPath}`);
   console.log(
@@ -344,7 +351,7 @@ async function processTask(opts: CliOptions): Promise<void> {
 const program = new Command();
 program
   .name("doubao-multimodal")
-  .description("基于 Doubao-Seed 的音视频多模态理解 CLI（ASR / AST / Diarize / Caption / 自定义）")
+  .description("基于 Doubao-Seed 的音视频多模态理解 CLI（ASR / AST / Diarize / Caption / Storyboard / 自定义）")
   .showHelpAfterError();
 
 program
